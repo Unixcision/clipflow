@@ -1,0 +1,23 @@
+# Swift Package Manager
+.build/
+.swiftpm/
+Package.resolved
+
+# Xcode
+*.xcodeproj/
+xcuserdata/
+DerivedData/
+
+# Build artifacts
+dist/
+build/
+*.app
+*.dmg
+
+# Icon working files
+Resources/icon-work/
+Resources/AppIcon.iconset/
+
+# System
+.DS_Store
+Thumbs.db
