@@ -5,6 +5,39 @@ All notable changes to ClipFlow will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] — 2026-08-02
+
+Liquid Glass redesign for macOS 26 Tahoe.
+
+### Fixed
+- **Moving the mouse over the list made it scroll away.** Hovering a row set the
+  selection, and the selection observer re-centred the scroll view on that row —
+  which slid a *different* row under the stationary pointer, firing another hover.
+  Auto-scroll is now driven only by keyboard navigation, and hover-to-select is
+  ignored unless the pointer actually moved (`NSEvent.mouseLocation` delta check),
+  so rows sliding under a still cursor no longer hijack the selection.
+- The panel no longer resizes between 500pt and 820pt when the selection appears
+  or disappears; the preview pane is always laid out, so the window stops jumping.
+
+### Changed
+- **Minimum requirement is now macOS 26 Tahoe** (was macOS 14).
+- Redesigned the history panel with Liquid Glass: glass filter chips that morph
+  between states (`GlassEffectContainer` + `glassEffectID`), soft scroll edge
+  effects (`scrollEdgeEffectStyle`), and Tahoe-radius rounded corners.
+- The panel is now borderless and transparent — no titlebar chrome, no 32pt
+  spacer. `Esc` or a click outside closes it.
+- Larger Spotlight-style search field, restyled rows with type badges, and a
+  keyboard-hint footer.
+- Empty and no-results states now use `ContentUnavailableView` instead of a
+  blank list.
+
+### Performance
+- Thumbnails are decoded once through ImageIO at the size they're displayed and
+  cached in an `NSCache`, instead of re-reading the full PNG off disk on every
+  redraw.
+- `RelativeDateTimeFormatter` is instantiated once per process rather than once
+  per row, per render.
+
 ## [1.0.0] — 2026-05-19
 
 Initial public release.

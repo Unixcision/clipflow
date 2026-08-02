@@ -9,7 +9,7 @@
   Open-source, free, and works the way Windows `Win+V` should have worked on the Mac all along.
 
   [![Swift](https://img.shields.io/badge/Swift-5.9+-orange.svg)](https://swift.org)
-  [![Platform](https://img.shields.io/badge/macOS-14+-blue.svg)](https://www.apple.com/macos/)
+  [![Platform](https://img.shields.io/badge/macOS-26+-blue.svg)](https://www.apple.com/macos/)
   [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
   [![Release](https://img.shields.io/github/v/release/Unixcision/clipflow?include_prereleases)](https://github.com/Unixcision/clipflow/releases)
 </div>
@@ -44,7 +44,9 @@ It guides you through the two macOS permission switches (Screen Recording + Acce
 
 ### Build from source
 
-Requires **macOS 14+** and **Xcode 15+ with Swift 5.9+**.
+Requires **macOS 26 Tahoe+** and **Xcode 26+ with Swift 5.9+**. The UI is built on
+Liquid Glass (`glassEffect`, `GlassEffectContainer`, `scrollEdgeEffectStyle`), which
+is only available from macOS 26 onwards.
 
 ```bash
 git clone https://github.com/Unixcision/clipflow.git

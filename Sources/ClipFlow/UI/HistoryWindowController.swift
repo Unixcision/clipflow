@@ -46,16 +46,20 @@ final class HistoryWindowController: NSObject, NSWindowDelegate {
 
     private func makePanel() -> HistoryPanel {
         let p = HistoryPanel(
-            contentRect: NSRect(x: 0, y: 0, width: 500, height: 480),
-            styleMask: [.titled, .closable, .fullSizeContentView, .nonactivatingPanel],
+            contentRect: NSRect(x: 0, y: 0, width: 800, height: 540),
+            // Borderless: the panel draws its own Tahoe-radius corners, so there
+            // is no titlebar chrome to work around. Esc or a click outside closes it.
+            styleMask: [.borderless, .nonactivatingPanel],
             backing: .buffered,
             defer: false
         )
         p.isReleasedWhenClosed = false
         p.level = .floating
         p.hidesOnDeactivate = false
-        p.titlebarAppearsTransparent = true
-        p.titleVisibility = .hidden
+        // Transparent window so the rounded corners and the material behind the
+        // content composite against the desktop instead of a grey rectangle.
+        p.isOpaque = false
+        p.backgroundColor = .clear
         p.isMovableByWindowBackground = true
         p.hasShadow = true
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
@@ -63,10 +67,6 @@ final class HistoryWindowController: NSObject, NSWindowDelegate {
         p.becomesKeyOnlyIfNeeded = false
         p.worksWhenModal = true
         p.delegate = self
-
-        // Keep only the red close button
-        p.standardWindowButton(.miniaturizeButton)?.isHidden = true
-        p.standardWindowButton(.zoomButton)?.isHidden = true
 
         let view = HistoryView(
             store: store,

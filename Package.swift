@@ -4,7 +4,11 @@ import PackageDescription
 let package = Package(
     name: "ClipFlow",
     platforms: [
-        .macOS(.v14)
+        // Liquid Glass (glassEffect, GlassEffectContainer, scrollEdgeEffectStyle)
+        // is macOS 26 Tahoe and later. Spelled as a string because the `.v26`
+        // symbol needs swift-tools-version 6.2, which would also flip the
+        // package into Swift 6 strict-concurrency mode.
+        .macOS("26.0")
     ],
     products: [
         .executable(name: "ClipFlow", targets: ["ClipFlow"])
