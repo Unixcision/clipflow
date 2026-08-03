@@ -13,8 +13,17 @@ DEST="/Applications/ClipFlow.app"
 
 if [ -d "$DEST" ]; then
     echo "==> Cerrando instancia previa…"
+    # AppleEvents primero, pero sin fiarse: ClipFlow es LSUIElement y el "quit"
+    # por AppleScript falla en silencio si no tiene permiso de automatización,
+    # dejando viva la instancia vieja. El resultado es una instalación que
+    # parece correcta mientras sigues usando el binario anterior.
     osascript -e 'tell application "ClipFlow" to quit' 2>/dev/null || true
     sleep 1
+    if pgrep -f "$DEST/Contents/MacOS/ClipFlow" >/dev/null 2>&1; then
+        echo "    (no cerró solo; terminando el proceso)"
+        pkill -f "$DEST/Contents/MacOS/ClipFlow" 2>/dev/null || true
+        sleep 1
+    fi
     rm -rf "$DEST"
 fi
 

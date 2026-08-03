@@ -35,8 +35,30 @@ if [ -f "Resources/AppIcon.icns" ]; then
     cp "Resources/AppIcon.icns" "$APP_DIR/Contents/Resources/AppIcon.icns"
 fi
 
-echo "==> Firmando ad-hoc..."
-codesign --force --deep --sign - "$APP_DIR"
+# Firma. Esto importa más de lo que parece: macOS asocia los permisos de
+# Accesibilidad y Grabación de pantalla al "designated requirement" de la app.
+# Con firma ad-hoc ese requisito es el cdhash del binario, así que CADA
+# recompilación produce una app que TCC considera distinta: el permiso deja de
+# aplicar aunque la casilla siga marcada en Ajustes del Sistema. Firmando con un
+# certificado estable el requisito pasa a basarse en el certificado y los
+# permisos sobreviven a las actualizaciones.
+if [ -z "${CLIPFLOW_SIGN_IDENTITY:-}" ]; then
+    CLIPFLOW_SIGN_IDENTITY="$(security find-identity -v -p codesigning 2>/dev/null \
+        | grep "Apple Development" | head -1 | sed -E 's/.*"(.*)"/\1/')"
+fi
+
+if [ -n "${CLIPFLOW_SIGN_IDENTITY:-}" ]; then
+    echo "==> Firmando con identidad estable: $CLIPFLOW_SIGN_IDENTITY"
+    codesign --force --sign "$CLIPFLOW_SIGN_IDENTITY" "$APP_DIR"
+else
+    echo "==> [AVISO] Sin identidad de firma: se firma ad-hoc."
+    echo "    Los permisos de Accesibilidad y Grabación de pantalla se romperán"
+    echo "    en cada actualización. Exporta CLIPFLOW_SIGN_IDENTITY para evitarlo."
+    codesign --force --sign - "$APP_DIR"
+fi
+
+echo "==> Requisito designado resultante:"
+codesign -d -r- "$APP_DIR" 2>&1 | grep "designated" || true
 
 echo ""
 echo "[OK] Bundle listo: $APP_DIR"

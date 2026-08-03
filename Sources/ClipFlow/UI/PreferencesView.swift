@@ -8,9 +8,9 @@ struct PreferencesView: View {
     var body: some View {
         TabView {
             shortcutsTab
-                .tabItem { Label("Shortcuts", systemImage: "keyboard") }
+                .tabItem { Label(L10n.prefsShortcuts, systemImage: "keyboard") }
             generalTab
-                .tabItem { Label("General", systemImage: "gearshape") }
+                .tabItem { Label(L10n.prefsGeneral, systemImage: "gearshape") }
         }
         .frame(width: 480, height: 360)
         .padding()
@@ -18,19 +18,19 @@ struct PreferencesView: View {
 
     private var shortcutsTab: some View {
         Form {
-            Section("Clipboard history") {
-                KeyboardShortcuts.Recorder("Open history:", name: .toggleHistory)
+            Section(L10n.prefsClipboardHistory) {
+                KeyboardShortcuts.Recorder(L10n.prefsOpenHistory, name: .toggleHistory)
             }
-            Section("Screenshots") {
-                KeyboardShortcuts.Recorder("Selection:", name: .captureSelection)
-                KeyboardShortcuts.Recorder("Full screen:", name: .captureFullScreen)
-                KeyboardShortcuts.Recorder("Window:", name: .captureWindow)
+            Section(L10n.prefsScreenshots) {
+                KeyboardShortcuts.Recorder(L10n.prefsSelection, name: .captureSelection)
+                KeyboardShortcuts.Recorder(L10n.prefsFullScreen, name: .captureFullScreen)
+                KeyboardShortcuts.Recorder(L10n.prefsWindow, name: .captureWindow)
             }
             Section {
-                Text("⚠️ Si usas los atajos por defecto de captura (⌘⇧3, ⌘⇧4, ⌘⇧5), debes desactivar los atajos nativos de macOS en Ajustes del Sistema > Teclado > Shortcuts > Screenshots, para evitar conflictos.")
+                Text(L10n.prefsShortcutWarning)
                     .font(.system(size: 11))
                     .foregroundColor(.secondary)
-                Button("Open System Settings") {
+                Button(L10n.prefsOpenSystemSettings) {
                     if let url = URL(string: "x-apple.systempreferences:com.apple.preference.keyboard?Shortcuts") {
                         NSWorkspace.shared.open(url)
                     }
@@ -42,16 +42,16 @@ struct PreferencesView: View {
 
     private var generalTab: some View {
         Form {
-            Section("Startup") {
-                Toggle("Launch at login", isOn: $launchAtLogin)
+            Section(L10n.prefsStartup) {
+                Toggle(L10n.prefsLaunchAtLogin, isOn: $launchAtLogin)
                     .onChange(of: launchAtLogin) { _, newValue in
                         LaunchAtLogin.isEnabled = newValue
                     }
             }
-            Section("About") {
-                LabeledContent("Version", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0")
-                LabeledContent("Data") {
-                    Button("Show in Finder") {
+            Section(L10n.prefsAbout) {
+                LabeledContent(L10n.prefsVersion, value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0")
+                LabeledContent(L10n.prefsData) {
+                    Button(L10n.prefsShowInFinder) {
                         let fm = FileManager.default
                         if let url = try? fm.url(for: .applicationSupportDirectory, in: .userDomainMask,
                                                 appropriateFor: nil, create: false) {
@@ -77,7 +77,7 @@ final class PreferencesWindowController {
                 backing: .buffered,
                 defer: false
             )
-            win.title = "ClipFlow Preferences"
+            win.title = L10n.prefsWindowTitle
             win.isReleasedWhenClosed = false
             win.contentView = NSHostingView(rootView: PreferencesView())
             win.center()

@@ -5,6 +5,34 @@ All notable changes to ClipFlow will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] — 2026-08-03
+
+### Fixed
+- **Accessibility and Screen Recording permissions broke on every update.** The
+  app was signed ad-hoc, which makes its designated requirement the binary's
+  cdhash — so every rebuild produced an app TCC treated as a different one. The
+  permission stopped applying while the checkbox stayed ticked in System
+  Settings, which is why it had to be toggled off and on by hand. Builds now
+  prefer a stable signing identity (`CLIPFLOW_SIGN_IDENTITY`, falling back to an
+  Apple Development certificate from the keychain), so the requirement is based
+  on the certificate and permissions survive updates. `--deep` was dropped too;
+  Apple deprecated it.
+- **`install.sh` left the old instance running.** Quitting via AppleScript fails
+  silently for an `LSUIElement` app without Automation permission, so the
+  install looked fine while the previous binary kept running — new builds simply
+  never appeared. It now verifies the process is gone and terminates it if not.
+
+### Changed
+- The panel now always renders in dark appearance, like Spotlight and Raycast.
+  In light mode the HUD material was a milky white slab that clashed badly
+  against dark wallpapers and terminals.
+- Toned down the rows: the selection is a soft neutral wash instead of a
+  saturated accent fill, hover has its own lighter step, and title text no
+  longer sits at full contrast. Active filter chips use a muted tint.
+- All UI text now follows the Mac's language — Spanish when the system is set to
+  Spanish, English otherwise. This covers the panel, the menu bar and
+  Preferences, replacing the mix of hardcoded English and Spanish strings.
+
 ## [1.1.0] — 2026-08-02
 
 Liquid Glass redesign for macOS 26 Tahoe.

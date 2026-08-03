@@ -47,12 +47,12 @@ struct ClipboardItem: Codable, Identifiable, Equatable, FetchableRecord, Persist
         switch kind {
         case .text, .link, .color:
             let trimmed = content.trimmingCharacters(in: .whitespacesAndNewlines)
-            return trimmed.isEmpty ? "(vacío)" : String(trimmed.prefix(120))
+            return trimmed.isEmpty ? L10n.emptyItem : String(trimmed.prefix(120))
         case .image:
             if let url = URL(string: content) {
                 return url.lastPathComponent
             }
-            return "Imagen"
+            return L10n.kindImage
         case .file:
             return (content as NSString).lastPathComponent
         }

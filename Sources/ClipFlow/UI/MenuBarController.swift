@@ -27,13 +27,13 @@ final class MenuBarController {
         }
 
         let menu = NSMenu()
-        menu.addItem(makeMenuItem(title: "Open clipboard history", action: #selector(openHistoryAction), key: "v"))
-        menu.addItem(makeMenuItem(title: "Screenshot (selection)", action: #selector(captureAction), key: ""))
+        menu.addItem(makeMenuItem(title: L10n.menuOpenHistory, action: #selector(openHistoryAction), key: "v"))
+        menu.addItem(makeMenuItem(title: L10n.menuScreenshot, action: #selector(captureAction), key: ""))
         menu.addItem(.separator())
-        menu.addItem(makeMenuItem(title: "Preferences…", action: #selector(preferencesAction), key: ","))
-        menu.addItem(makeMenuItem(title: "Clear history (keep pinned)", action: #selector(clearHistoryAction), key: ""))
+        menu.addItem(makeMenuItem(title: L10n.menuPreferences, action: #selector(preferencesAction), key: ","))
+        menu.addItem(makeMenuItem(title: L10n.menuClearHistory, action: #selector(clearHistoryAction), key: ""))
         menu.addItem(.separator())
-        menu.addItem(makeMenuItem(title: "Quit", action: #selector(quitAction), key: "q"))
+        menu.addItem(makeMenuItem(title: L10n.menuQuit, action: #selector(quitAction), key: "q"))
 
         for item in menu.items {
             item.target = self

@@ -15,6 +15,22 @@ private enum Layout {
     static let thumbCorner: CGFloat = 7
 }
 
+/// Surface tints.
+///
+/// The panel always renders in dark appearance (see `HistoryWindowController`),
+/// so these are plain white alphas rather than semantic colours — and they are
+/// deliberately low. An accent-tinted selection at the contrast the first
+/// version used read as a bright blue slab against dark wallpapers.
+private enum Tone {
+    static let rowSelected = Color.white.opacity(0.10)
+    static let rowSelectedBorder = Color.white.opacity(0.11)
+    static let rowHover = Color.white.opacity(0.045)
+    static let chipIdle = Color.white.opacity(0.07)
+    static let hairline = Color.white.opacity(0.07)
+    static let panelBorder = Color.white.opacity(0.09)
+    static let wellBackground = Color.white.opacity(0.045)
+}
+
 // MARK: - Thumbnail cache
 
 /// Decoding the PNG off disk on every redraw made the list stutter while
@@ -91,14 +107,14 @@ struct HistoryView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
-            Divider().opacity(0.4)
+            hairline
             HStack(spacing: 0) {
                 itemList
-                Divider().opacity(0.4)
+                hairline
                 previewPane
                     .frame(width: Layout.previewWidth)
             }
-            Divider().opacity(0.4)
+            hairline
             footer
         }
         // Fixed size: the old build resized the window whenever the selection
@@ -108,7 +124,7 @@ struct HistoryView: View {
         .clipShape(RoundedRectangle(cornerRadius: Layout.windowCorner, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: Layout.windowCorner, style: .continuous)
-                .strokeBorder(.white.opacity(0.12), lineWidth: 0.5)
+                .strokeBorder(Tone.panelBorder, lineWidth: 0.5)
         )
         .onExitCommand { onClose() }
         .onChange(of: searchText) { _, _ in resetSelection() }
@@ -123,6 +139,14 @@ struct HistoryView: View {
         }
     }
 
+    private var hairline: some View {
+        Rectangle()
+            .fill(Tone.hairline)
+            .frame(width: nil, height: 0.5)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
     // MARK: Header
 
     private var header: some View {
@@ -132,7 +156,7 @@ struct HistoryView: View {
                     .font(.system(size: 15, weight: .medium))
                     .foregroundStyle(.secondary)
 
-                TextField("Search clipboard history…", text: $searchText)
+                TextField(L10n.searchPlaceholder, text: $searchText)
                     .textFieldStyle(.plain)
                     .font(.system(size: 19, weight: .regular))
                     .focused($searchFocused)
@@ -170,19 +194,18 @@ struct HistoryView: View {
             HStack(spacing: 7) {
                 GlassEffectContainer(spacing: 7) {
                     HStack(spacing: 7) {
-                        kindChip(nil, label: "All", systemImage: "square.stack.3d.up")
-                        kindChip(.text, label: "Text", systemImage: "text.alignleft")
-                        kindChip(.image, label: "Images", systemImage: "photo")
-                        kindChip(.link, label: "Links", systemImage: "link")
-                        kindChip(.file, label: "Files", systemImage: "doc")
+                        kindChip(nil, label: L10n.filterAll, systemImage: "square.stack.3d.up")
+                        kindChip(.text, label: L10n.filterText, systemImage: "text.alignleft")
+                        kindChip(.image, label: L10n.filterImages, systemImage: "photo")
+                        kindChip(.link, label: L10n.filterLinks, systemImage: "link")
+                        kindChip(.file, label: L10n.filterFiles, systemImage: "doc")
                     }
                 }
                 Spacer(minLength: 8)
                 if store.items.contains(where: \.pinned) {
                     Label("\(store.items.count(where: \.pinned))", systemImage: "pin.fill")
                         .font(.system(size: 10, weight: .medium))
-                        .foregroundStyle(.tint)
-                        .labelStyle(.titleAndIcon)
+                        .foregroundStyle(.secondary)
                 }
             }
         }
@@ -202,14 +225,16 @@ struct HistoryView: View {
                 Text(label)
                     .font(.system(size: 12, weight: isSelected ? .semibold : .medium))
             }
-            .foregroundStyle(isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.primary.opacity(0.8)))
+            .foregroundStyle(isSelected ? .primary : .secondary)
             .padding(.horizontal, 11)
             .padding(.vertical, 6)
         }
         .buttonStyle(.plain)
+        // A muted tint rather than a saturated accent fill — the active chip
+        // should read as "current", not shout.
         .glassEffect(
             isSelected
-                ? .regular.tint(.accentColor).interactive()
+                ? .regular.tint(.accentColor.opacity(0.42)).interactive()
                 : .regular.interactive(),
             in: .capsule
         )
@@ -260,15 +285,15 @@ struct HistoryView: View {
             ContentUnavailableView.search(text: searchText)
         } else if selectedKind != nil {
             ContentUnavailableView(
-                "Nothing here yet",
+                L10n.emptyKindTitle,
                 systemImage: "tray",
-                description: Text("No items of this type in your history.")
+                description: Text(L10n.emptyKindBody)
             )
         } else {
             ContentUnavailableView(
-                "Clipboard is empty",
+                L10n.emptyClipboardTitle,
                 systemImage: "doc.on.clipboard",
-                description: Text("Copy something and it will show up here.")
+                description: Text(L10n.emptyClipboardBody)
             )
         }
     }
@@ -283,7 +308,7 @@ struct HistoryView: View {
                 .transition(.opacity)
         } else {
             ContentUnavailableView(
-                "Nothing selected",
+                L10n.nothingSelected,
                 systemImage: "sidebar.right"
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -296,13 +321,13 @@ struct HistoryView: View {
         HStack(spacing: 14) {
             GlassEffectContainer(spacing: 10) {
                 HStack(spacing: 14) {
-                    keyHint("↑↓", "Navigate")
-                    keyHint("↩", "Paste")
-                    keyHint("esc", "Close")
+                    keyHint("↑↓", L10n.navigate)
+                    keyHint("↩", L10n.paste)
+                    keyHint("esc", L10n.close)
                 }
             }
             Spacer()
-            Text("\(filteredItems.count) of \(store.items.count)")
+            Text(L10n.countOf(filteredItems.count, store.items.count))
                 .font(.system(size: 11, weight: .medium))
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
@@ -316,7 +341,7 @@ struct HistoryView: View {
         HStack(spacing: 5) {
             Text(key)
                 .font(.system(size: 10, weight: .semibold, design: .rounded))
-                .foregroundStyle(.primary.opacity(0.85))
+                .foregroundStyle(.secondary)
                 .frame(minWidth: 13)
                 .padding(.horizontal, 5)
                 .padding(.vertical, 3)
@@ -390,7 +415,7 @@ struct ItemRow: View {
                 .clipShape(RoundedRectangle(cornerRadius: Layout.thumbCorner, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: Layout.thumbCorner, style: .continuous)
-                        .strokeBorder(.white.opacity(0.08), lineWidth: 0.5)
+                        .strokeBorder(Tone.hairline, lineWidth: 0.5)
                 )
 
             VStack(alignment: .leading, spacing: 3) {
@@ -399,16 +424,16 @@ struct ItemRow: View {
                     .lineLimit(2)
                     .truncationMode(.tail)
                     .multilineTextAlignment(.leading)
-                    .foregroundStyle(.primary)
+                    // Not pure white: full-contrast text on a dark panel is
+                    // harsher than it needs to be at this size.
+                    .foregroundStyle(.primary.opacity(0.88))
 
                 HStack(spacing: 5) {
                     Text(kindLabel)
                         .font(.system(size: 10, weight: .medium))
                         .padding(.horizontal, 5)
                         .padding(.vertical, 1.5)
-                        .background(
-                            Capsule().fill(.primary.opacity(0.08))
-                        )
+                        .background(Capsule().fill(Tone.chipIdle))
                     if let app = item.sourceApp {
                         Text(app)
                             .font(.system(size: 10))
@@ -424,17 +449,17 @@ struct ItemRow: View {
             if item.pinned {
                 Image(systemName: "pin.fill")
                     .font(.system(size: 10))
-                    .foregroundStyle(.tint)
+                    .foregroundStyle(.secondary)
             }
         }
         .padding(.horizontal, 9)
         .padding(.vertical, 7)
         .background {
             RoundedRectangle(cornerRadius: Layout.rowCorner, style: .continuous)
-                .fill(isSelected ? AnyShapeStyle(.tint.opacity(0.22)) : AnyShapeStyle(.clear))
+                .fill(rowFill)
                 .overlay {
                     RoundedRectangle(cornerRadius: Layout.rowCorner, style: .continuous)
-                        .strokeBorder(.tint.opacity(isSelected ? 0.45 : 0), lineWidth: 1)
+                        .strokeBorder(isSelected ? Tone.rowSelectedBorder : .clear, lineWidth: 0.5)
                 }
         }
         .contentShape(RoundedRectangle(cornerRadius: Layout.rowCorner, style: .continuous))
@@ -445,11 +470,18 @@ struct ItemRow: View {
             if hovering { onHover() }
         }
         .contextMenu {
-            Button("Paste") { onActivate() }
-            Button(item.pinned ? "Unpin" : "Pin", systemImage: item.pinned ? "pin.slash" : "pin") { onPin() }
+            Button(L10n.paste) { onActivate() }
+            Button(item.pinned ? L10n.unpin : L10n.pin,
+                   systemImage: item.pinned ? "pin.slash" : "pin") { onPin() }
             Divider()
-            Button("Delete", systemImage: "trash", role: .destructive) { onDelete() }
+            Button(L10n.delete, systemImage: "trash", role: .destructive) { onDelete() }
         }
+    }
+
+    private var rowFill: Color {
+        if isSelected { return Tone.rowSelected }
+        if isHovering { return Tone.rowHover }
+        return .clear
     }
 
     @ViewBuilder
@@ -463,7 +495,7 @@ struct ItemRow: View {
         } else {
             ZStack {
                 RoundedRectangle(cornerRadius: Layout.thumbCorner, style: .continuous)
-                    .fill(.primary.opacity(0.07))
+                    .fill(Tone.chipIdle)
                 Image(systemName: kindIcon)
                     .font(.system(size: 16, weight: .light))
                     .foregroundStyle(.secondary)
@@ -483,11 +515,11 @@ struct ItemRow: View {
 
     private var kindLabel: String {
         switch item.kind {
-        case .text: return "Text"
-        case .image: return item.isScreenshot ? "Screenshot" : "Image"
-        case .file: return "File"
-        case .link: return "Link"
-        case .color: return "Color"
+        case .text: return L10n.kindText
+        case .image: return item.isScreenshot ? L10n.kindScreenshot : L10n.kindImage
+        case .file: return L10n.kindFile
+        case .link: return L10n.kindLink
+        case .color: return L10n.kindColor
         }
     }
 }
@@ -509,7 +541,7 @@ struct PreviewPane: View {
                 if item.kind == .image, let path = item.previewPath {
                     metaRow("folder", path)
                 } else {
-                    metaRow("textformat.size", "\(item.content.count) characters")
+                    metaRow("textformat.size", L10n.characterCount(item.content.count))
                 }
             }
         }
@@ -529,12 +561,13 @@ struct PreviewPane: View {
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .strokeBorder(.white.opacity(0.1), lineWidth: 0.5)
+                        .strokeBorder(Tone.hairline, lineWidth: 0.5)
                 )
         } else {
             ScrollView {
                 Text(item.content)
                     .font(.system(size: 12, design: .monospaced))
+                    .foregroundStyle(.primary.opacity(0.85))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .textSelection(.enabled)
                     .padding(12)
@@ -542,7 +575,7 @@ struct PreviewPane: View {
             .frame(maxHeight: 300)
             .background(
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .fill(.primary.opacity(0.05))
+                    .fill(Tone.wellBackground)
             )
             .scrollEdgeEffectStyle(.soft, for: .all)
         }
