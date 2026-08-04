@@ -1,4 +1,5 @@
 import AppKit
+import ApplicationServices
 import SwiftUI
 
 /// NSPanel subclass that can become key without stealing focus from the
@@ -13,6 +14,11 @@ final class HistoryWindowController: NSObject, NSWindowDelegate {
     private var panel: HistoryPanel?
     private let store: ClipboardStore
     private var globalEventMonitor: Any?
+    /// Whoever was frontmost when the panel opened — the window the paste is
+    /// meant to land in. Captured rather than assumed: relying on the panel
+    /// never taking activation leaves the paste going nowhere if anything
+    /// disturbs focus while the panel is up.
+    private var previousApp: NSRunningApplication?
 
     init(store: ClipboardStore) {
         self.store = store
@@ -29,6 +35,12 @@ final class HistoryWindowController: NSObject, NSWindowDelegate {
             panel = makePanel()
         }
         guard let panel else { return }
+
+        // Remember the target before we put anything on screen.
+        let front = NSWorkspace.shared.frontmostApplication
+        if front?.bundleIdentifier != Bundle.main.bundleIdentifier {
+            previousApp = front
+        }
 
         centerPanel(panel)
         installEventMonitors()
@@ -123,11 +135,47 @@ final class HistoryWindowController: NSObject, NSWindowDelegate {
 
     private func pickItem(_ item: ClipboardItem) {
         store.copyToPasteboard(item)
+        let target = previousApp
         hide()
-        // Panel never stole activation → the previous app is still key.
-        // Small delay lets the panel finish hiding before we inject ⌘V.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+
+        // CGEvent.post is silently dropped without Accessibility permission —
+        // the item lands on the clipboard and nothing else happens, which reads
+        // as "ClipFlow stopped pasting" with no clue as to why. Say so instead.
+        guard AXIsProcessTrusted() else {
+            Log.app.error("⌘V sintético descartado: sin permiso de Accesibilidad")
+            Self.promptForAccessibilityPermission()
+            return
+        }
+
+        // The panel uses .nonactivatingPanel so the previous app should still be
+        // key, but hand focus back explicitly rather than trusting that — a
+        // paste that goes to the wrong window is worse than a slightly slower one.
+        if let target, !target.isTerminated {
+            target.activate()
+        }
+
+        // Let the panel finish hiding and the activation settle before ⌘V.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
             Self.sendPasteShortcut()
+        }
+    }
+
+    static func promptForAccessibilityPermission() {
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        alert.messageText = L10n.axTitle
+        alert.informativeText = L10n.axBody
+        alert.addButton(withTitle: L10n.openSettings)
+        alert.addButton(withTitle: L10n.cancel)
+        alert.alertStyle = .warning
+
+        if alert.runModal() == .alertFirstButtonReturn {
+            // This prompt is what registers the app in the Accessibility list.
+            let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue(): true] as CFDictionary
+            _ = AXIsProcessTrustedWithOptions(options)
+            if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+                NSWorkspace.shared.open(url)
+            }
         }
     }
 

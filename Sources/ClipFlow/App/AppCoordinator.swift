@@ -77,6 +77,17 @@ final class AppCoordinator {
         } else {
             Log.screenshot.notice("✅ permiso de Grabación de Pantalla concedido")
         }
+
+        // Same story for Accessibility, which is what lets us inject ⌘V. Without
+        // it the paste silently does nothing, so ask up front instead of waiting
+        // for the user to wonder why clicking an item stopped working.
+        if AXIsProcessTrusted() {
+            Log.app.notice("✅ permiso de Accesibilidad concedido")
+        } else {
+            Log.app.warning("⚠️ sin permiso de Accesibilidad — el pegado automático no funcionará")
+            let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue(): true] as CFDictionary
+            _ = AXIsProcessTrustedWithOptions(options)
+        }
     }
 
     private func takeScreenshot(_ mode: ScreenshotMode) {

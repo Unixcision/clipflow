@@ -75,6 +75,33 @@ enum L10n {
 
     static let emptyItem = t("(empty)", "(vacío)")
 
+    // MARK: Accessibility permission
+
+    static let axTitle = t("ClipFlow needs Accessibility permission",
+                           "ClipFlow necesita permiso de Accesibilidad")
+    static let axBody = t(
+        """
+        The item was copied to the clipboard, but ClipFlow could not paste it for you.
+
+        Pasting works by sending a synthetic ⌘V, and macOS only allows that with Accessibility permission.
+
+        1. Click "Open Settings"
+        2. Enable the "ClipFlow" switch in the list
+        3. If ClipFlow is already listed, turn it off and on again
+        """,
+        """
+        El elemento se copió al portapapeles, pero ClipFlow no ha podido pegarlo por ti.
+
+        El pegado funciona enviando un ⌘V simulado, y macOS solo lo permite con permiso de Accesibilidad.
+
+        1. Pulsa "Abrir Ajustes"
+        2. Activa el interruptor de "ClipFlow" en la lista
+        3. Si ClipFlow ya aparece, desactívalo y vuelve a activarlo
+        """
+    )
+    static let openSettings = t("Open Settings", "Abrir Ajustes")
+    static let cancel = t("Cancel", "Cancelar")
+
     // MARK: Menu bar
 
     static let menuOpenHistory = t("Open clipboard history", "Abrir historial del portapapeles")
