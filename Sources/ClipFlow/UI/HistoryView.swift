@@ -17,18 +17,21 @@ private enum Layout {
 
 /// Surface tints.
 ///
-/// The panel always renders in dark appearance (see `HistoryWindowController`),
-/// so these are plain white alphas rather than semantic colours — and they are
-/// deliberately low. An accent-tinted selection at the contrast the first
-/// version used read as a bright blue slab against dark wallpapers.
+/// Built on `.primary` rather than fixed white alphas so they invert with the
+/// appearance: dark ink over a light panel, light over a dark one. Hardcoding
+/// white worked only while the panel was pinned to dark, and left every
+/// separator and selection invisible the moment it wasn't.
+///
+/// The values stay low on purpose — an accent-tinted selection at the contrast
+/// the first version used read as a bright blue slab.
 private enum Tone {
-    static let rowSelected = Color.white.opacity(0.10)
-    static let rowSelectedBorder = Color.white.opacity(0.11)
-    static let rowHover = Color.white.opacity(0.045)
-    static let chipIdle = Color.white.opacity(0.07)
-    static let hairline = Color.white.opacity(0.07)
-    static let panelBorder = Color.white.opacity(0.09)
-    static let wellBackground = Color.white.opacity(0.045)
+    static let rowSelected = Color.primary.opacity(0.10)
+    static let rowSelectedBorder = Color.primary.opacity(0.13)
+    static let rowHover = Color.primary.opacity(0.05)
+    static let chipIdle = Color.primary.opacity(0.08)
+    static let hairline = Color.primary.opacity(0.10)
+    static let panelBorder = Color.primary.opacity(0.12)
+    static let wellBackground = Color.primary.opacity(0.05)
 }
 
 // MARK: - Thumbnail cache
@@ -225,7 +228,9 @@ struct HistoryView: View {
                 Text(label)
                     .font(.system(size: 12, weight: isSelected ? .semibold : .medium))
             }
-            .foregroundStyle(isSelected ? .primary : .secondary)
+            // White on the tinted chip in both appearances — `.primary` would
+            // turn black over the accent fill under a light appearance.
+            .foregroundStyle(isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
             .padding(.horizontal, 11)
             .padding(.vertical, 6)
         }
@@ -424,9 +429,7 @@ struct ItemRow: View {
                     .lineLimit(2)
                     .truncationMode(.tail)
                     .multilineTextAlignment(.leading)
-                    // Not pure white: full-contrast text on a dark panel is
-                    // harsher than it needs to be at this size.
-                    .foregroundStyle(.primary.opacity(0.88))
+                    .foregroundStyle(.primary)
 
                 HStack(spacing: 5) {
                     Text(kindLabel)
@@ -567,7 +570,7 @@ struct PreviewPane: View {
             ScrollView {
                 Text(item.content)
                     .font(.system(size: 12, design: .monospaced))
-                    .foregroundStyle(.primary.opacity(0.85))
+                    .foregroundStyle(.primary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .textSelection(.enabled)
                     .padding(12)

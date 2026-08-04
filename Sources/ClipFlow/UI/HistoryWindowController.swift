@@ -72,11 +72,10 @@ final class HistoryWindowController: NSObject, NSWindowDelegate {
         // content composite against the desktop instead of a grey rectangle.
         p.isOpaque = false
         p.backgroundColor = .clear
-        // Always dark, whatever the system appearance is — the Spotlight and
-        // Raycast approach. In light mode the HUD material renders as a milky
-        // white slab that screams against a dark wallpaper or terminal; dark
-        // sits on both without the jump.
-        p.appearance = NSAppearance(named: .darkAqua)
+        // Follow the system appearance. Forcing dark made the panel sit well on
+        // dark wallpapers but turned it into a grey slab with washed-out text
+        // over light content, which is where it gets used most.
+        p.appearance = nil
         p.isMovableByWindowBackground = true
         p.hasShadow = true
         p.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
