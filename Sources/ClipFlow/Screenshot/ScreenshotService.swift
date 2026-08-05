@@ -114,6 +114,75 @@ final class ScreenshotService {
         }
     }
 
+    // MARK: - Capture to text
+
+    /// Select a region, run OCR on it and leave the recognised text on the
+    /// clipboard — no image involved.
+    func captureText(completion: @escaping (Result<String, Error>) -> Void) {
+        Log.screenshot.notice("🔎 captureText iniciado")
+
+        // Only the change count crosses into the handler — NSPasteboard is not
+        // Sendable, so the singleton is fetched again on the main queue.
+        let changeCountBefore = NSPasteboard.general.changeCount
+
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+        // Same flags as an interactive capture: the image lands on the
+        // clipboard and we replace it with its text.
+        process.arguments = ["-i", "-c"]
+
+        process.terminationHandler = { proc in
+            let exitCode = proc.terminationStatus
+
+            DispatchQueue.main.async {
+                let pasteboard = NSPasteboard.general
+                guard pasteboard.changeCount != changeCountBefore,
+                      let image = NSImage(pasteboard: pasteboard) else {
+                    if exitCode != 0 {
+                        completion(.failure(ScreenshotError.permissionDenied))
+                    } else {
+                        completion(.failure(ScreenshotError.cancelled))
+                    }
+                    return
+                }
+
+                Task {
+                    guard let text = await OCRService.recognizeText(in: image) else {
+                        Log.screenshot.notice("🔎 sin texto reconocible en la selección")
+                        await MainActor.run { completion(.failure(ScreenshotError.noTextFound)) }
+                        return
+                    }
+                    await MainActor.run {
+                        // Swap the image out for its text.
+                        let pb = NSPasteboard.general
+                        pb.clearContents()
+                        pb.setString(text, forType: .string)
+                        Log.screenshot.notice("🔎 texto copiado: \(text.count) caracteres")
+                        self.showTextNotification(characters: text.count)
+                        completion(.success(text))
+                    }
+                }
+            }
+        }
+
+        do {
+            try process.run()
+        } catch {
+            Log.screenshot.error("❌ error lanzando screencapture: \(error.localizedDescription, privacy: .public)")
+            completion(.failure(error))
+        }
+    }
+
+    private func showTextNotification(characters: Int) {
+        let content = UNMutableNotificationContent()
+        content.title = L10n.ocrNotificationTitle
+        content.body = L10n.ocrNotificationBody(characters)
+        content.sound = nil
+        UNUserNotificationCenter.current().add(
+            UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil)
+        ) { _ in }
+    }
+
     private func showSuccessNotification(mode: ScreenshotMode, url: URL) {
         let center = UNUserNotificationCenter.current()
         let content = UNMutableNotificationContent()
@@ -144,11 +213,13 @@ enum ScreenshotError: LocalizedError {
     case cancelled
     case permissionDenied
     case encodingFailed
+    case noTextFound
     var errorDescription: String? {
         switch self {
         case .cancelled: return "Screenshot cancelled"
         case .permissionDenied: return "Screen Recording permission denied"
         case .encodingFailed: return "Could not encode image"
+        case .noTextFound: return "No text found in the selection"
         }
     }
 }

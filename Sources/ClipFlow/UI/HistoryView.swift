@@ -95,7 +95,10 @@ struct HistoryView: View {
             let needle = searchText.lowercased()
             items = items.filter {
                 $0.content.lowercased().contains(needle) ||
-                ($0.sourceApp?.lowercased().contains(needle) ?? false)
+                ($0.sourceApp?.lowercased().contains(needle) ?? false) ||
+                // Screenshots are searchable by what they say, not just by
+                // their filename.
+                ($0.ocrText?.lowercased().contains(needle) ?? false)
             }
         }
         return items
@@ -123,12 +126,13 @@ struct HistoryView: View {
         // Fixed size: the old build resized the window whenever the selection
         // appeared or vanished, which made the whole panel jump.
         .frame(width: Layout.windowWidth, height: Layout.windowHeight)
-        .background(PanelBackground())
+        // Liquid Glass as the surface, not a visual-effect view. A blur takes
+        // its light/dark cue from the appearance, so the panel was either a
+        // pale slab over a dark terminal or a grey one over a light window,
+        // depending on which way it was pinned. Glass refracts whatever is
+        // actually behind it, so it darkens over dark content on its own.
+        .glassEffect(.regular, in: .rect(cornerRadius: Layout.windowCorner))
         .clipShape(RoundedRectangle(cornerRadius: Layout.windowCorner, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: Layout.windowCorner, style: .continuous)
-                .strokeBorder(Tone.panelBorder, lineWidth: 0.5)
-        )
         .onExitCommand { onClose() }
         .onChange(of: searchText) { _, _ in resetSelection() }
         .onChange(of: selectedKind) { _, _ in resetSelection() }
@@ -195,14 +199,12 @@ struct HistoryView: View {
             }
 
             HStack(spacing: 7) {
-                GlassEffectContainer(spacing: 7) {
-                    HStack(spacing: 7) {
-                        kindChip(nil, label: L10n.filterAll, systemImage: "square.stack.3d.up")
-                        kindChip(.text, label: L10n.filterText, systemImage: "text.alignleft")
-                        kindChip(.image, label: L10n.filterImages, systemImage: "photo")
-                        kindChip(.link, label: L10n.filterLinks, systemImage: "link")
-                        kindChip(.file, label: L10n.filterFiles, systemImage: "doc")
-                    }
+                HStack(spacing: 7) {
+                    kindChip(nil, label: L10n.filterAll, systemImage: "square.stack.3d.up")
+                    kindChip(.text, label: L10n.filterText, systemImage: "text.alignleft")
+                    kindChip(.image, label: L10n.filterImages, systemImage: "photo")
+                    kindChip(.link, label: L10n.filterLinks, systemImage: "link")
+                    kindChip(.file, label: L10n.filterFiles, systemImage: "doc")
                 }
                 Spacer(minLength: 8)
                 if store.items.contains(where: \.pinned) {
@@ -233,17 +235,23 @@ struct HistoryView: View {
             .foregroundStyle(isSelected ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
             .padding(.horizontal, 11)
             .padding(.vertical, 6)
+            .background {
+                // Solid shapes, not glass. The panel itself is glass now, and
+                // glass cannot sample glass — stacking them was both against
+                // Apple's guidance and expensive enough to make switching
+                // filters stutter. matchedGeometry slides the active pill
+                // between chips for a fraction of the cost.
+                ZStack {
+                    Capsule().fill(Tone.chipIdle)
+                    if isSelected {
+                        Capsule()
+                            .fill(Color.accentColor.opacity(0.85))
+                            .matchedGeometryEffect(id: "activeChip", in: glassNamespace)
+                    }
+                }
+            }
         }
         .buttonStyle(.plain)
-        // A muted tint rather than a saturated accent fill — the active chip
-        // should read as "current", not shout.
-        .glassEffect(
-            isSelected
-                ? .regular.tint(.accentColor.opacity(0.42)).interactive()
-                : .regular.interactive(),
-            in: .capsule
-        )
-        .glassEffectID(kind?.rawValue ?? "all", in: glassNamespace)
     }
 
     // MARK: List
@@ -259,7 +267,13 @@ struct HistoryView: View {
                             onHover: { hoverSelect(index) },
                             onActivate: { onPick(item) },
                             onPin: { try? store.togglePin(item) },
-                            onDelete: { try? store.delete(item) }
+                            onDelete: { try? store.delete(item) },
+                            onCopyText: {
+                                if let text = item.ocrText {
+                                    store.copyTextToPasteboard(text)
+                                    onClose()
+                                }
+                            }
                         )
                         .id(item.id)
                     }
@@ -308,9 +322,16 @@ struct HistoryView: View {
     @ViewBuilder
     private var previewPane: some View {
         if let item = selectedItem {
-            PreviewPane(item: item)
-                .id(item.id)
-                .transition(.opacity)
+            PreviewPane(
+                item: item,
+                onCopyText: { text in
+                    store.copyTextToPasteboard(text)
+                    onClose()
+                },
+                recognizeText: { await store.recognizeText(for: $0) }
+            )
+            .id(item.id)
+            .transition(.opacity)
         } else {
             ContentUnavailableView(
                 L10n.nothingSelected,
@@ -324,12 +345,10 @@ struct HistoryView: View {
 
     private var footer: some View {
         HStack(spacing: 14) {
-            GlassEffectContainer(spacing: 10) {
-                HStack(spacing: 14) {
-                    keyHint("↑↓", L10n.navigate)
-                    keyHint("↩", L10n.paste)
-                    keyHint("esc", L10n.close)
-                }
+            HStack(spacing: 14) {
+                keyHint("↑↓", L10n.navigate)
+                keyHint("↩", L10n.paste)
+                keyHint("esc", L10n.close)
             }
             Spacer()
             Text(L10n.countOf(filteredItems.count, store.items.count))
@@ -350,7 +369,10 @@ struct HistoryView: View {
                 .frame(minWidth: 13)
                 .padding(.horizontal, 5)
                 .padding(.vertical, 3)
-                .glassEffect(.regular, in: .rect(cornerRadius: 6))
+                .background(
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .fill(Tone.chipIdle)
+                )
             Text(label)
                 .font(.system(size: 11))
                 .foregroundStyle(.secondary)
@@ -404,6 +426,7 @@ struct ItemRow: View {
     let onActivate: () -> Void
     let onPin: () -> Void
     let onDelete: () -> Void
+    let onCopyText: () -> Void
 
     @State private var isHovering = false
 
@@ -442,6 +465,11 @@ struct ItemRow: View {
                             .font(.system(size: 10))
                             .lineLimit(1)
                     }
+                    if item.hasRecognizedText {
+                        Image(systemName: "text.viewfinder")
+                            .font(.system(size: 9))
+                            .help(L10n.recognizedText)
+                    }
                     Spacer(minLength: 4)
                     Text(Self.relativeFormatter.localizedString(for: item.createdAt, relativeTo: .now))
                         .font(.system(size: 10))
@@ -474,6 +502,9 @@ struct ItemRow: View {
         }
         .contextMenu {
             Button(L10n.paste) { onActivate() }
+            if item.hasRecognizedText {
+                Button(L10n.copyText, systemImage: "text.viewfinder") { onCopyText() }
+            }
             Button(item.pinned ? L10n.unpin : L10n.pin,
                    systemImage: item.pinned ? "pin.slash" : "pin") { onPin() }
             Divider()
@@ -531,10 +562,19 @@ struct ItemRow: View {
 
 struct PreviewPane: View {
     let item: ClipboardItem
+    var onCopyText: (String) -> Void = { _ in }
+    var recognizeText: (ClipboardItem) async -> String? = { _ in nil }
+
+    @State private var recognized: String?
+    @State private var isScanning = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             preview
+
+            if item.kind == .image {
+                recognizedTextSection
+            }
 
             VStack(alignment: .leading, spacing: 7) {
                 if let app = item.sourceApp {
@@ -550,6 +590,78 @@ struct PreviewPane: View {
         }
         .padding(18)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .onAppear { recognized = item.ocrText }
+        .onChange(of: item.id) { _, _ in
+            recognized = item.ocrText
+            isScanning = false
+        }
+        .onChange(of: item.ocrText) { _, new in
+            // The background pass finished while this item was on screen.
+            if recognized == nil { recognized = new }
+        }
+    }
+
+    // MARK: Recognised text
+
+    @ViewBuilder
+    private var recognizedTextSection: some View {
+        let text = recognized ?? item.ocrText
+
+        if let text, !text.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack {
+                    Label(L10n.recognizedText, systemImage: "text.viewfinder")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button {
+                        onCopyText(text)
+                    } label: {
+                        Label(L10n.copyText, systemImage: "doc.on.doc")
+                            .font(.system(size: 10, weight: .medium))
+                    }
+                    .buttonStyle(.borderless)
+                }
+
+                ScrollView {
+                    Text(text)
+                        .font(.system(size: 11))
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(9)
+                }
+                .frame(maxHeight: 110)
+                .background(
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .fill(Tone.wellBackground)
+                )
+            }
+        } else if isScanning {
+            Label(L10n.scanningText, systemImage: "text.viewfinder")
+                .font(.system(size: 10))
+                .foregroundStyle(.secondary)
+        } else {
+            Button {
+                scan()
+            } label: {
+                Label(L10n.copyText, systemImage: "text.viewfinder")
+                    .font(.system(size: 10, weight: .medium))
+            }
+            .buttonStyle(.borderless)
+        }
+    }
+
+    private func scan() {
+        isScanning = true
+        let target = item
+        Task {
+            let text = await recognizeText(target)
+            await MainActor.run {
+                isScanning = false
+                recognized = text
+                if let text { onCopyText(text) }
+            }
+        }
     }
 
     @ViewBuilder
@@ -598,18 +710,3 @@ struct PreviewPane: View {
     }
 }
 
-// MARK: - Panel background
-
-/// The base surface. Liquid Glass is reserved for the controls that float on
-/// top of it — Apple's guidance is not to apply glass to content itself.
-struct PanelBackground: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSVisualEffectView {
-        let view = NSVisualEffectView()
-        view.material = .hudWindow
-        view.blendingMode = .behindWindow
-        view.state = .active
-        return view
-    }
-
-    func updateNSView(_ nsView: NSVisualEffectView, context: Context) {}
-}

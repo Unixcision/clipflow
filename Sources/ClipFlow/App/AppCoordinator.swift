@@ -43,6 +43,10 @@ final class AppCoordinator {
         monitor.start()
         Log.clipboard.notice("📋 ClipboardMonitor arrancado")
 
+        // Catch up on images captured before OCR existed, so search covers the
+        // whole history from the first launch after updating.
+        store.backfillMissingOCR()
+
         // Wire hotkeys
         hotkeys.onToggleHistory = { [weak self] in
             self?.historyWindow.toggle()
@@ -56,6 +60,9 @@ final class AppCoordinator {
         hotkeys.onCaptureWindow = { [weak self] in
             self?.takeScreenshot(.window)
         }
+        hotkeys.onCaptureText = { [weak self] in
+            self?.captureTextFromScreen()
+        }
         hotkeys.register()
 
         // Menubar
@@ -63,6 +70,7 @@ final class AppCoordinator {
             onOpenHistory: { [weak self] in self?.historyWindow.toggle() },
             onPreferences: { [weak self] in self?.preferencesWindow.show() },
             onCapture: { [weak self] in self?.takeScreenshot(.selection) },
+            onCaptureText: { [weak self] in self?.captureTextFromScreen() },
             onClearHistory: { [weak self] in
                 try? self?.store.clearAll(keepingPinned: true)
             }
@@ -107,6 +115,27 @@ final class AppCoordinator {
                     self?.promptForScreenRecordingPermission()
                 } else {
                     Log.screenshot.error("❌ captura falló: \(error.localizedDescription, privacy: .public)")
+                }
+            }
+        }
+    }
+
+    private func captureTextFromScreen() {
+        Log.ocr.notice("🔎 captura de texto solicitada")
+        screenshot.captureText { result in
+            switch result {
+            case .success(let text):
+                Log.ocr.notice("✅ texto copiado (\(text.count) caracteres)")
+            case .failure(let error):
+                switch error {
+                case ScreenshotError.cancelled:
+                    Log.ocr.notice("captura de texto cancelada")
+                case ScreenshotError.noTextFound:
+                    Log.ocr.notice("no se reconoció texto en la selección")
+                case ScreenshotError.permissionDenied:
+                    self.promptForScreenRecordingPermission()
+                default:
+                    Log.ocr.error("❌ captura de texto falló: \(error.localizedDescription, privacy: .public)")
                 }
             }
         }

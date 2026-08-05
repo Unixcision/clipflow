@@ -19,6 +19,7 @@
 ## ✨ Features
 
 - 🗂  **Clipboard history** — text, images, links, files and colors, up to 100 items (pinned items don't count against the limit).
+- 🔍  **Text recognition** — `⌘⇧2` grabs the text out of any region of the screen straight to the clipboard, and screenshots in your history become searchable by what they say. Runs on device via Vision; nothing leaves the Mac.
 - 📸  **Screenshots → clipboard *and* disk simultaneously** — `⌘⇧4/3/5` saves to `~/Desktop/Screenshots/` *and* copies to the clipboard, with a preview in the history.
 - ⌨️  **Single-click paste** — click an item and it pastes directly into the app you were typing in. No double-clicks. No manual `⌘V`.
 - 🪟  **Non-focus-stealing panel** — Spotlight-style `NSPanel` keeps your typing focus intact in the underlying app, so the synthetic `⌘V` always lands where you expect.

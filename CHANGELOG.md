@@ -5,6 +5,33 @@ All notable changes to ClipFlow will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] — 2026-08-05
+
+### Added
+- **Text recognition on screenshots.** Vision runs on device — nothing about a
+  screenshot leaves the Mac.
+  - `⌘⇧2` selects a region and puts its *text* on the clipboard, no image
+    involved.
+  - Images entering the history are recognised in the background, so
+    **screenshots become searchable by what they say**: type "invoice" and the
+    capture containing it comes up.
+  - "Copy text" in an image's context menu and in the preview pane, with an
+    on-demand pass for images whose first attempt found nothing.
+  - Rows carrying recognised text show a `text.viewfinder` marker.
+- On first launch after updating, images already in the history are recognised
+  in the background so search covers all of it, not just what arrives from now
+  on.
+
+### Changed
+- The panel surface is Liquid Glass rather than a visual-effect blur. A blur
+  takes its light/dark cue from the appearance, which made the panel either a
+  pale slab over a dark terminal or a grey one over a light window depending on
+  which way it was pinned; glass refracts what is actually behind it.
+- Filter chips are solid shapes with a `matchedGeometryEffect` pill instead of
+  individual glass capsules. Glass cannot sample glass, so stacking them on the
+  now-glass panel was both against Apple's guidance and expensive enough to make
+  switching filters stutter.
+
 ## [1.2.2] — 2026-08-04
 
 ### Changed

@@ -6,6 +6,9 @@ extension KeyboardShortcuts.Name {
     static let captureSelection = Self("captureSelection", default: .init(.four, modifiers: [.command, .shift]))
     static let captureFullScreen = Self("captureFullScreen", default: .init(.three, modifiers: [.command, .shift]))
     static let captureWindow = Self("captureWindow", default: .init(.five, modifiers: [.command, .shift]))
+    /// Select a region and copy its text — no image. ⌘⇧2 keeps it alongside the
+    /// other capture shortcuts and is not taken by the system.
+    static let captureText = Self("captureText", default: .init(.two, modifiers: [.command, .shift]))
 }
 
 @MainActor
@@ -14,6 +17,7 @@ final class HotkeyManager {
     var onCaptureSelection: (() -> Void)?
     var onCaptureFullScreen: (() -> Void)?
     var onCaptureWindow: (() -> Void)?
+    var onCaptureText: (() -> Void)?
 
     func register() {
         let toggleStr = KeyboardShortcuts.getShortcut(for: .toggleHistory)?.description ?? "(sin atajo)"
@@ -42,6 +46,10 @@ final class HotkeyManager {
         KeyboardShortcuts.onKeyDown(for: .captureWindow) { [weak self] in
             Log.hotkeys.notice("🎹 → captureWindow disparado")
             self?.onCaptureWindow?()
+        }
+        KeyboardShortcuts.onKeyDown(for: .captureText) { [weak self] in
+            Log.hotkeys.notice("🎹 → captureText disparado")
+            self?.onCaptureText?()
         }
     }
 }

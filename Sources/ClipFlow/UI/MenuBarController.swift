@@ -6,15 +6,18 @@ final class MenuBarController {
     private let onOpenHistory: () -> Void
     private let onPreferences: () -> Void
     private let onCapture: () -> Void
+    private let onCaptureText: () -> Void
     private let onClearHistory: () -> Void
 
     init(onOpenHistory: @escaping () -> Void,
          onPreferences: @escaping () -> Void,
          onCapture: @escaping () -> Void,
+         onCaptureText: @escaping () -> Void,
          onClearHistory: @escaping () -> Void) {
         self.onOpenHistory = onOpenHistory
         self.onPreferences = onPreferences
         self.onCapture = onCapture
+        self.onCaptureText = onCaptureText
         self.onClearHistory = onClearHistory
         self.statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         configure()
@@ -29,6 +32,7 @@ final class MenuBarController {
         let menu = NSMenu()
         menu.addItem(makeMenuItem(title: L10n.menuOpenHistory, action: #selector(openHistoryAction), key: "v"))
         menu.addItem(makeMenuItem(title: L10n.menuScreenshot, action: #selector(captureAction), key: ""))
+        menu.addItem(makeMenuItem(title: L10n.menuCaptureText, action: #selector(captureTextAction), key: ""))
         menu.addItem(.separator())
         menu.addItem(makeMenuItem(title: L10n.menuPreferences, action: #selector(preferencesAction), key: ","))
         menu.addItem(makeMenuItem(title: L10n.menuClearHistory, action: #selector(clearHistoryAction), key: ""))
@@ -49,6 +53,7 @@ final class MenuBarController {
 
     @objc private func openHistoryAction() { onOpenHistory() }
     @objc private func captureAction() { onCapture() }
+    @objc private func captureTextAction() { onCaptureText() }
     @objc private func preferencesAction() { onPreferences() }
     @objc private func clearHistoryAction() { onClearHistory() }
     @objc private func quitAction() { NSApp.terminate(nil) }

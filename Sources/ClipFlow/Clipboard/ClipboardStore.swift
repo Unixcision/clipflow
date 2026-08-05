@@ -51,6 +51,11 @@ final class ClipboardStore: ObservableObject {
             try db.create(index: "idx_created", on: "clipboard_items", columns: ["created_at"])
             try db.create(index: "idx_hash", on: "clipboard_items", columns: ["content_hash"])
         }
+        migrator.registerMigration("v2_ocr") { db in
+            try db.alter(table: "clipboard_items") { t in
+                t.add(column: "ocr_text", .text)
+            }
+        }
         try migrator.migrate(dbQueue)
     }
 
@@ -98,7 +103,8 @@ final class ClipboardStore: ObservableObject {
             sourceApp: capture.sourceApp,
             createdAt: Date(),
             pinned: false,
-            contentHash: hash
+            contentHash: hash,
+            ocrText: nil
         )
 
         try dbQueue.write { db in
@@ -107,6 +113,76 @@ final class ClipboardStore: ObservableObject {
 
         try enforceRetention()
         try refresh()
+
+        // Recognise text off the main path: the item is already visible, and
+        // the row updates in place once Vision comes back.
+        if item.kind == .image, let previewPath {
+            recognizeTextInBackground(itemID: id, imagePath: previewPath)
+        }
+    }
+
+    // MARK: - OCR
+
+    private func recognizeTextInBackground(itemID: String, imagePath: String) {
+        Task.detached(priority: .utility) {
+            guard let text = await OCRService.recognizeText(atPath: imagePath) else { return }
+            await MainActor.run {
+                try? self.setOCRText(text, forItemID: itemID)
+            }
+        }
+    }
+
+    private func storeOCRText(_ text: String, forItemID id: String) throws {
+        try dbQueue.write { db in
+            try db.execute(
+                sql: "UPDATE clipboard_items SET ocr_text = ? WHERE id = ?",
+                arguments: [text, id]
+            )
+        }
+    }
+
+    private func setOCRText(_ text: String, forItemID id: String) throws {
+        try storeOCRText(text, forItemID: id)
+        Log.ocr.notice("🔎 texto reconocido en \(id, privacy: .public): \(text.count) caracteres")
+        try refresh()
+    }
+
+    /// Recognise text for images stored before OCR existed, so search covers
+    /// the whole history rather than only what arrives from now on.
+    func backfillMissingOCR() {
+        Task.detached(priority: .background) { [weak self] in
+            guard let self else { return }
+
+            let pending: [ClipboardItem] = await MainActor.run {
+                self.items.filter { $0.kind == .image && $0.ocrText == nil && $0.previewPath != nil }
+            }
+            guard !pending.isEmpty else { return }
+            Log.ocr.notice("🔎 backfill: \(pending.count) imágenes pendientes")
+
+            var recognised = 0
+            for item in pending {
+                guard let path = item.previewPath else { continue }
+                guard FileManager.default.fileExists(atPath: path) else { continue }
+                guard let text = await OCRService.recognizeText(atPath: path) else { continue }
+                recognised += 1
+                // Write as we go, but refresh the published list sparingly —
+                // one fetch per image would thrash the UI for no benefit.
+                await MainActor.run { try? self.storeOCRText(text, forItemID: item.id) }
+            }
+
+            await MainActor.run { try? self.refresh() }
+            Log.ocr.notice("🔎 backfill completado: \(recognised)/\(pending.count) con texto")
+        }
+    }
+
+    /// Recognise text for an item on demand, for images stored before OCR
+    /// existed or whose first pass found nothing.
+    func recognizeText(for item: ClipboardItem) async -> String? {
+        if item.hasRecognizedText { return item.ocrText }
+        guard item.kind == .image, let path = item.previewPath else { return nil }
+        guard let text = await OCRService.recognizeText(atPath: path) else { return nil }
+        try? setOCRText(text, forItemID: item.id)
+        return text
     }
 
     func togglePin(_ item: ClipboardItem) throws {
@@ -207,6 +283,12 @@ final class ClipboardStore: ObservableObject {
     }
 
     // MARK: - Copy back to pasteboard
+
+    func copyTextToPasteboard(_ text: String) {
+        let pb = NSPasteboard.general
+        pb.clearContents()
+        pb.setString(text, forType: .string)
+    }
 
     func copyToPasteboard(_ item: ClipboardItem) {
         let pb = NSPasteboard.general

@@ -102,10 +102,26 @@ enum L10n {
     static let openSettings = t("Open Settings", "Abrir Ajustes")
     static let cancel = t("Cancel", "Cancelar")
 
+    // MARK: OCR
+
+    static let copyText = t("Copy text", "Copiar texto")
+    static let textCopied = t("Text copied", "Texto copiado")
+    static let recognizedText = t("Recognised text", "Texto reconocido")
+    static let noTextFound = t("No text found", "No se encontró texto")
+    static let scanningText = t("Reading text…", "Leyendo texto…")
+    static let ocrNotificationTitle = t("Text copied", "Texto copiado")
+
+    static func ocrNotificationBody(_ characters: Int) -> String {
+        isSpanish
+            ? "\(characters) \(characters == 1 ? "carácter" : "caracteres") en el portapapeles"
+            : "\(characters) \(characters == 1 ? "character" : "characters") on the clipboard"
+    }
+
     // MARK: Menu bar
 
     static let menuOpenHistory = t("Open clipboard history", "Abrir historial del portapapeles")
     static let menuScreenshot = t("Screenshot (selection)", "Captura (selección)")
+    static let menuCaptureText = t("Copy text from screen…", "Copiar texto de la pantalla…")
     static let menuPreferences = t("Preferences…", "Ajustes…")
     static let menuClearHistory = t("Clear history (keep pinned)", "Vaciar historial (conservar fijados)")
     static let menuQuit = t("Quit", "Salir")
@@ -121,6 +137,7 @@ enum L10n {
     static let prefsSelection = t("Selection:", "Selección:")
     static let prefsFullScreen = t("Full screen:", "Pantalla completa:")
     static let prefsWindow = t("Window:", "Ventana:")
+    static let prefsCaptureText = t("Copy text from screen:", "Copiar texto de la pantalla:")
     static let prefsShortcutWarning = t(
         "⚠️ If you use the default screenshot shortcuts (⌘⇧3, ⌘⇧4, ⌘⇧5), turn off the native macOS ones in System Settings → Keyboard → Shortcuts → Screenshots to avoid conflicts.",
         "⚠️ Si usas los atajos de captura por defecto (⌘⇧3, ⌘⇧4, ⌘⇧5), desactiva los nativos de macOS en Ajustes del Sistema → Teclado → Atajos → Capturas de pantalla para evitar conflictos."

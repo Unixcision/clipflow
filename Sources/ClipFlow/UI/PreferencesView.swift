@@ -25,6 +25,7 @@ struct PreferencesView: View {
                 KeyboardShortcuts.Recorder(L10n.prefsSelection, name: .captureSelection)
                 KeyboardShortcuts.Recorder(L10n.prefsFullScreen, name: .captureFullScreen)
                 KeyboardShortcuts.Recorder(L10n.prefsWindow, name: .captureWindow)
+                KeyboardShortcuts.Recorder(L10n.prefsCaptureText, name: .captureText)
             }
             Section {
                 Text(L10n.prefsShortcutWarning)

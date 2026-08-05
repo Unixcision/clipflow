@@ -20,6 +20,9 @@ struct ClipboardItem: Codable, Identifiable, Equatable, FetchableRecord, Persist
     var createdAt: Date
     var pinned: Bool
     var contentHash: String
+    /// Text recognised in the image, filled in asynchronously after the item is
+    /// stored. Always nil for non-image kinds.
+    var ocrText: String?
 
     enum CodingKeys: String, CodingKey {
         case id
@@ -30,6 +33,7 @@ struct ClipboardItem: Codable, Identifiable, Equatable, FetchableRecord, Persist
         case createdAt = "created_at"
         case pinned
         case contentHash = "content_hash"
+        case ocrText = "ocr_text"
     }
 
     enum Columns {
@@ -41,6 +45,13 @@ struct ClipboardItem: Codable, Identifiable, Equatable, FetchableRecord, Persist
         static let createdAt = Column(CodingKeys.createdAt)
         static let pinned = Column(CodingKeys.pinned)
         static let contentHash = Column(CodingKeys.contentHash)
+        static let ocrText = Column(CodingKeys.ocrText)
+    }
+
+    /// Whether this item carries recognised text worth offering to the user.
+    var hasRecognizedText: Bool {
+        guard let ocrText else { return false }
+        return !ocrText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     var displayTitle: String {
